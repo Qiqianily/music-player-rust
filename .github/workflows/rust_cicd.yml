@@ -150,17 +150,18 @@ jobs:
 
           # 按 runner.os 决定后缀，打包到 dist/ 内
           case "${{ runner.os }}" in
-            Windows)  suffix="windows" ;;
-            macOS)    suffix="macos" ;;
-            Linux)    suffix="linux" ;;
-            *)        echo "unknown OS"; exit 1 ;;
+            Windows)
+              # Git Bash 没有 zip，用 runner 自带的 7z
+              "/c/Program Files/7-Zip/7z.exe" a -tzip "dist/${{ env.BINARY }}-windows.zip" "dist/$bin"
+              ;;
+            macOS)
+              tar -czf "dist/${{ env.BINARY }}-macos.tar.gz" -C dist "$bin"
+              ;;
+            Linux)
+              tar -czf "dist/${{ env.BINARY }}-linux.tar.gz" -C dist "$bin"
+              ;;
           esac
-
-          tar -czf "dist/${{ env.BINARY }}-${suffix}.tar.gz" -C dist "$bin"
-          rm "dist/$bin"   # 只想发压缩包就删裸文件；想两个都发就注释掉
-
-          echo "--- staged files ---"
-          ls -lh dist/
+          rm "dist/$bin"
 
       - name: 📁 Upload artifact
         uses: actions/upload-artifact@v7

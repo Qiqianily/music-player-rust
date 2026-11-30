@@ -1,4 +1,5 @@
 /target
+/datas
 .DS_Store
 .vscode
 *.log

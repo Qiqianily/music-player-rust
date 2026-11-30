@@ -1,19 +1,21 @@
-use gpui::{IntoElement, ParentElement, Styled as _, Window, div};
+use gpui::{IntoElement, ParentElement, Render, Styled as _, Window, div};
 use gpui_kit::component::ActiveTheme;
 
-use crate::app::MyApp;
+pub struct LibraryState;
 
-pub fn render(
-    _app: &mut MyApp,
-    _window: &mut Window,
-    cx: &mut gpui::Context<MyApp>,
-) -> impl IntoElement {
-    let theme = cx.theme();
-    div()
-        .flex()
-        .flex_col()
-        .gap_6()
-        .child("Library page")
-        .text_3xl()
-        .text_color(theme.colors.accent)
+impl Render for LibraryState {
+    fn render(
+        &mut self,
+        _window: &mut Window,
+        cx: &mut gpui::prelude::Context<Self>,
+    ) -> impl IntoElement {
+        let theme = cx.theme();
+        div()
+            .flex()
+            .flex_col()
+            .gap_6()
+            .child("Library page")
+            .text_3xl()
+            .text_color(theme.colors.accent)
+    }
 }

@@ -12,5 +12,6 @@ pub enum Page {
     History,
     Library,
     Local,
+    Login,
     Settings,
 }

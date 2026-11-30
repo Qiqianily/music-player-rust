@@ -1,26 +1,42 @@
+use std::sync::Arc;
+
 use gpui::{
-    Context, IntoElement, ParentElement, Pixels, Render, SharedString, Styled as _, div, px,
+    AppContext, Context, Entity, IntoElement, ParentElement, Pixels, Render, SharedString,
+    Styled as _, div, px,
 };
 use gpui_kit::{
     assets::IconName,
     base::{StyledExt, h_flex, v_flex},
-    component::{ActiveTheme, Icon, Theme, ThemeRegistry},
+    component::{ActiveTheme, Icon},
     prelude::FluentBuilder,
 };
 
 use crate::{
+    bili::client::BiliClient,
     components::nav_item::custom_nav_item,
+    models::home::HomeState,
     page::Page,
-    views::{self, header},
+    views::{
+        self, header::HeaderState, history::HistoryState, library::LibraryState, local::LocalState,
+        login::LoginView, settings::MySettings,
+    },
 };
 /// 应用程序的状态
 /// page：当前页面
 /// sidebar_w：左侧边栏宽度
 ///
 pub struct MyApp {
-    pub collapsed: bool,   // 侧边栏是否展开
-    pub page: Page,        // 当前要展示的页面
-    pub sidebar_w: Pixels, // 侧边栏宽度
+    pub collapsed: bool,               // 侧边栏是否展开
+    pub page: Page,                    // 当前要展示的页面
+    pub sidebar_w: Pixels,             // 侧边栏宽度
+    pub header: Entity<HeaderState>,   // header 页面
+    pub history: Entity<HistoryState>, // history 页面
+    pub home: HomeState,               // Home 页面
+    pub library: Entity<LibraryState>, // library 页面
+    pub local: Entity<LocalState>,     // local 页面
+    pub login: Entity<LoginView>,      // login 页面
+    pub settings: Entity<MySettings>,  // 设置页面
+    pub client: Arc<BiliClient>,       // B 站 Client
 }
 
 impl MyApp {
@@ -29,7 +45,20 @@ impl MyApp {
     /// cx：上下文
     ///
     /// 返回一个新的应用程序实例
-    pub fn with(page: usize, cx: &mut Context<Self>) -> Self {
+    pub fn new(page: usize, cx: &mut Context<Self>) -> anyhow::Result<Self> {
+        let client = Arc::new(BiliClient::new()?);
+        // 使用 cx.new 初始化一个实体
+        let login_page = cx.new(|cx| LoginView::new(client.clone(), cx));
+        // header page
+        let header_page = cx.new(|_cx| HeaderState);
+        // history page
+        let history_page = cx.new(|_cx| HistoryState);
+        // library page
+        let library_page = cx.new(|_cx| LibraryState);
+        // local page
+        let local_page = cx.new(|_cx| LocalState);
+        // settings page
+        let my_settings = cx.new(|_cx| MySettings);
         let app = Self {
             collapsed: true,
             page: match page {
@@ -37,24 +66,43 @@ impl MyApp {
                 2 => Page::History,
                 3 => Page::Library,
                 4 => Page::Local,
-                5 => Page::Settings,
+                5 => Page::Login,
+                6 => Page::Settings,
                 _ => Page::Home,
             },
             sidebar_w: px(200.),
+            login: login_page,
+            header: header_page,
+            history: history_page,
+            home: HomeState::default(),
+            library: library_page,
+            local: local_page,
+            client: client.clone(),
+            settings: my_settings,
         };
         let theme_name = SharedString::from("Ayu Dark");
-        Self::apply_theme(&theme_name, cx);
-        app
+        MySettings::apply_theme(&theme_name, cx);
+        // 2. 调用抽离的异步检查关联函数
+        // Self::spawn_login_status_check(client, cx);
+        Ok(app)
     }
-
-    // 按名字应用 ./themes 里注册的主题（init 回调和按钮点击共用）
-    pub fn apply_theme(name: &SharedString, cx: &mut gpui::App) {
-        if let Some(theme) = ThemeRegistry::global(cx).themes().get(name).cloned() {
-            Theme::update(cx, |current| current.apply_config(&theme));
-        }
-    }
+    //     fn spawn_login_status_check(client: Arc<BiliClient>, cx: &mut Context<Self>) {
+    //         cx.spawn(|this: WeakEntity<MyApp>, mut cx: AsyncApp| async move {
+    //             let is_logged_in = tokio::spawn(async move { false }).await.unwrap_or(false);
+    //
+    //             let _ = this.update(&mut cx, |app_state: &mut MyApp, cx| {
+    //                 if is_logged_in {
+    //                     app_state.page = Page::Home;
+    //                 } else {
+    //                     app_state.page = Page::Login;
+    //                 }
+    //
+    //                 cx.notify();
+    //             });
+    //         })
+    //         .detach();
+    //     }
 }
-
 impl Render for MyApp {
     fn render(
         &mut self,
@@ -66,10 +114,12 @@ impl Render for MyApp {
         let right_content = match self.page {
             Page::Home => views::home::render(self, window, cx).into_any_element(),
             Page::Search => views::search::render(self, window, cx).into_any_element(),
-            Page::History => views::history::render(self, window, cx).into_any_element(),
-            Page::Library => views::library::render(self, window, cx).into_any_element(),
-            Page::Local => views::local::render(self, window, cx).into_any_element(),
-            Page::Settings => views::settings::render(self, window, cx).into_any_element(),
+            Page::History => self.history.clone().into_any_element(),
+            Page::Library => self.library.clone().into_any_element(),
+            Page::Local => self.local.clone().into_any_element(),
+            // 直接 clone 这个 Entity，GPUI 会自动调用它的 Render trait！
+            Page::Login => self.login.clone().into_any_element(),
+            Page::Settings => self.settings.clone().into_any_element(),
         };
         // 侧边栏内容（分组标题 + 自定义导航行）
         let sidebar_content = v_flex()
@@ -148,6 +198,15 @@ impl Render for MyApp {
                         page,
                         &entity,
                         cx,
+                    ))
+                    .child(custom_nav_item(
+                        "login",
+                        IconName::User,
+                        "登 陆",
+                        Page::Login,
+                        page,
+                        &entity,
+                        cx,
                     )),
             )
             .child(div().flex_grow(1.)) // 把底部区域推到底
@@ -214,8 +273,8 @@ impl Render for MyApp {
                     .overflow_hidden()
                     .h_full()
                     .p_8()
-                    .when(page != Page::Settings, |this| {
-                        this.child(header::render(self, window, cx))
+                    .when(page != Page::Settings && page != Page::Login, |this| {
+                        this.child(self.header.clone().into_any_element())
                     })
                     .child(right_content),
             )

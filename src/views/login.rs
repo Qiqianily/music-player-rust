@@ -123,10 +123,7 @@ impl LoginView {
         // self.pending_notice = None;
         self._task = None; // drop 旧的 UI 监听 task
     }
-    /// 切换登陆状态
-    pub fn toggle_is_login(&mut self) {
-        self.is_login = !self.is_login;
-    }
+    /// 退出登陆时清除 cookies
     pub fn logout(&mut self, cx: &mut Context<Self>) {
         // ① 清持久化会话；失败时弹提示，但不阻断退出
         match auth::clear_session_verbose() {

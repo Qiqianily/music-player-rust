@@ -1,7 +1,27 @@
-use gpui::{AppContext, WindowBounds, WindowOptions, px, size};
-use gpui_kit::assets::Assets;
+use std::borrow::Cow;
+
+use gpui::{AppContext, AssetSource, SharedString, WindowBounds, WindowOptions, px, size};
+use gpui_kit::assets::{Assets as ComponentAssets, icon_assets};
 use player::{app::MyApp, theme, tokioio};
 
+icon_assets!(ExtraIcons, [Library, House, HardDrive, Disc3, UserRound]);
+
+struct AppAssets;
+impl AssetSource for AppAssets {
+    fn load(&self, path: &str) -> anyhow::Result<Option<Cow<'static, [u8]>>> {
+        if let Some(bytes) = ExtraIcons.load(path)? {
+            return Ok(Some(bytes));
+        }
+        ComponentAssets.load(path) // 必须先查 ExtraIcons，再回退
+    }
+    fn list(&self, path: &str) -> anyhow::Result<Vec<SharedString>> {
+        let mut p = ComponentAssets.list(path)?;
+        p.extend(ExtraIcons.list(path)?);
+        p.sort();
+        p.dedup();
+        Ok(p)
+    }
+}
 fn main() -> anyhow::Result<()> {
     // let rt = Arc::new(
     //     tokio::runtime::Builder::new_multi_thread()
@@ -19,7 +39,7 @@ fn main() -> anyhow::Result<()> {
     //         driver_rt.block_on(std::future::pending::<()>());
     //     })?;
 
-    let app = gpui_kit::application().with_assets(Assets);
+    let app = gpui_kit::application().with_assets(AppAssets);
     app.run(move |cx| {
         gpui_kit::init(cx);
         theme::init_theme(cx);

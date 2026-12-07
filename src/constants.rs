@@ -26,3 +26,7 @@ pub const MIXIN_KEY_TTL: Duration = Duration::from_secs(12 * 3600);
 pub const SERVICE: &str = "blayer";
 /// 保存 Cookies 要用的 ACCOUNT
 pub const ACCOUNT: &str = "bilibili-session";
+/// 侧栏宽度（逻辑像素），窗口布局里可直接复用
+pub const SIDEBAR_WIDTH: f32 = 220.0;
+/// 折叠态侧栏宽度（逻辑像素）
+pub const SIDEBAR_COLLAPSED_WIDTH: f32 = 64.0;

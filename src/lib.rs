@@ -2,6 +2,7 @@ pub mod app;
 pub mod bili;
 pub mod components;
 pub mod constants;
+pub mod db;
 pub mod errors;
 pub mod models;
 pub mod network;

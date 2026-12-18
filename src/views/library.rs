@@ -1,14 +1,13 @@
-use gpui::{IntoElement, ParentElement, Render, Styled as _, Window, div};
-use gpui_kit::component::ActiveTheme;
+use gpui_kit::{ParentElement as _, Render, Styled as _, component::ActiveTheme, div};
 
 pub struct LibraryState;
 
 impl Render for LibraryState {
     fn render(
         &mut self,
-        _window: &mut Window,
-        cx: &mut gpui::prelude::Context<Self>,
-    ) -> impl IntoElement {
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::prelude::Context<Self>,
+    ) -> impl gpui_kit::prelude::IntoElement {
         let theme = cx.theme();
         div()
             .flex()

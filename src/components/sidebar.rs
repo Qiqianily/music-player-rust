@@ -1,12 +1,12 @@
-use gpui::{
-    App, Hsla, InteractiveElement, IntoElement, ParentElement as _, Pixels,
-    StatefulInteractiveElement, Styled as _, div, px, rems,
-};
 use gpui_kit::{
+    App, Hsla, InteractiveElement, IntoElement, ParentElement as _, Pixels,
+    StatefulInteractiveElement, Styled as _,
     assets::IconName,
     base::{StyledExt, h_flex, v_flex},
     component::{ActiveTheme, Icon},
+    div,
     prelude::FluentBuilder,
+    px, rems,
 };
 
 use crate::{
@@ -29,7 +29,7 @@ pub fn sidebar_width(collapsed: bool) -> Pixels {
 /// 展开态点击收起、折叠态点击展开；两种状态共用同一个蓝色方块与 Disc3 图标，
 /// 因此右上角不再需要独立的折叠按钮。`on_click` 只在这里翻转状态，
 /// 回调执行时实体已脱离 render 的 update，故 `entity.update` 是安全的。
-fn brand_toggle(entity: gpui::Entity<MyApp>, primary: Hsla) -> impl IntoElement {
+fn brand_toggle(entity: gpui_kit::Entity<MyApp>, primary: Hsla) -> impl IntoElement {
     div()
         .id("sidebar-brand-toggle")
         .w(px(38.))
@@ -46,7 +46,7 @@ fn brand_toggle(entity: gpui::Entity<MyApp>, primary: Hsla) -> impl IntoElement 
         .child(
             Icon::new(IconName::Disc3)
                 .size(px(22.))
-                .text_color(gpui::white()),
+                .text_color(gpui_kit::white()),
         )
         .on_click(move |_, _, cx| {
             entity.update(cx, |app, cx| {
@@ -67,7 +67,7 @@ pub fn sidebar(
     page: Page,
     collapsed: bool,
     sidebar_w: Pixels,
-    entity: &gpui::Entity<MyApp>,
+    entity: &gpui_kit::Entity<MyApp>,
     cx: &mut App,
 ) -> impl IntoElement {
     let primary = cx.theme().primary.opacity(1.0);

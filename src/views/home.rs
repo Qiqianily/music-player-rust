@@ -1,13 +1,12 @@
-use gpui::{
-    Animation, AnimationExt, Context, Hsla, InteractiveElement, IntoElement, MouseButton,
-    ParentElement, SharedString, StatefulInteractiveElement, Styled as _, Window, div, px,
-    relative,
-};
 use gpui_kit::{
+    Animation, AnimationExt, Context, Hsla, InteractiveElement, IntoElement, MouseButton,
+    ParentElement as _, SharedString, StatefulInteractiveElement, Styled as _, Window,
     assets::IconName,
     base::{StyledExt, h_flex, v_flex},
     component::{ActiveTheme, Icon},
+    div,
     prelude::FluentBuilder,
+    px, relative,
 };
 use std::time::Duration;
 

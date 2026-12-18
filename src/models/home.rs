@@ -9,6 +9,8 @@ pub enum SortColumn {
 }
 
 /// Home 页状态，挂在 MyApp 上：`pub home: HomeState`
+///
+/// 播放条（player_bar）与 Home 页共用这份状态，避免两处进度/播放状态不一致。
 pub struct HomeState {
     pub tracks: Vec<Track>,
     /// 当前曲目编号（Track::no）
@@ -17,6 +19,22 @@ pub struct HomeState {
     pub playing: bool,
     /// None = 专辑顺序；Some((列, 是否升序))
     pub sort: Option<(SortColumn, bool)>,
+    /// 随机播放
+    pub shuffle: bool,
+    /// 列表循环（播到末尾回到第一首）
+    pub repeat: bool,
+    /// 音量 0.0..=1.0
+    pub volume: f32,
+    /// 静音
+    pub muted: bool,
+    /// 当前曲目已播放秒数
+    pub elapsed: u32,
+    /// 歌词面板开关（播放条右侧按钮）
+    pub lyrics_open: bool,
+    /// 队列面板开关（播放条右侧按钮）
+    pub queue_open: bool,
+    /// 沉浸/全屏模式开关
+    pub fullscreen: bool,
 }
 
 impl Default for HomeState {
@@ -72,6 +90,14 @@ impl Default for HomeState {
             current: Some(3),
             playing: true,
             sort: None,
+            shuffle: false,
+            repeat: false,
+            volume: 0.7,
+            muted: false,
+            elapsed: 45,
+            lyrics_open: false,
+            queue_open: true,
+            fullscreen: false,
         }
     }
 }
@@ -124,5 +150,122 @@ impl HomeState {
             // track.liked.toggle(); // 从 1.100.0 开始可用
             track.liked = !track.liked;
         }
+    }
+
+    // ────────────────────────────────────────
+    // 播放条（player_bar）使用的状态与方法
+    // ────────────────────────────────────────
+
+    /// 当前曲目
+    pub fn current_track(&self) -> Option<&Track> {
+        self.current
+            .and_then(|no| self.tracks.iter().find(|t| t.no == no))
+    }
+
+    /// 当前曲目的总时长（秒），无曲目时为 0
+    pub fn duration(&self) -> u32 {
+        self.current_track().map_or(0, |t| t.duration)
+    }
+
+    /// 播放进度 0.0..=1.0
+    pub fn progress(&self) -> f32 {
+        let duration = self.duration();
+        if duration == 0 {
+            0.
+        } else {
+            (self.elapsed as f32 / duration as f32).clamp(0., 1.)
+        }
+    }
+
+    /// 播放 / 暂停；尚未选择曲目时自动选中排序后的第一首
+    pub fn toggle_play(&mut self) {
+        if self.current.is_none() {
+            self.current = self.ordered().first().map(|t| t.no);
+            self.elapsed = 0;
+        }
+        self.playing = !self.playing;
+    }
+
+    /// 切到指定曲目并重置进度
+    fn select(&mut self, no: usize) {
+        self.current = Some(no);
+        self.elapsed = 0;
+        self.playing = true;
+    }
+
+    /// 按当前排序得到曲目编号序列（切歌仍遵循列表所见顺序）
+    fn order(&self) -> Vec<usize> {
+        self.ordered().iter().map(|t| t.no).collect()
+    }
+
+    /// 下一首：随机 / 顺序 / 循环；到末尾且未开循环时暂停
+    pub fn next(&mut self) {
+        let order = self.order();
+        if order.is_empty() {
+            return;
+        }
+        let Some(index) = self
+            .current
+            .and_then(|no| order.iter().position(|&n| n == no))
+        else {
+            self.select(order[0]);
+            return;
+        };
+
+        if self.shuffle && order.len() > 1 {
+            // 用系统纳秒做轻量随机源，避免为 UI 引入 rand 依赖；保证不重复当前曲目
+            let seed = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.subsec_nanos() as usize)
+                .unwrap_or(0);
+            let mut next = seed % order.len();
+            if next == index {
+                next = (next + 1) % order.len();
+            }
+            self.select(order[next]);
+            return;
+        }
+
+        if index + 1 < order.len() {
+            self.select(order[index + 1]);
+        } else if self.repeat {
+            self.select(order[0]);
+        } else {
+            self.elapsed = self.duration();
+            self.playing = false;
+        }
+    }
+
+    /// 上一首：播放超过 3 秒时先回到开头，否则切到上一首
+    pub fn prev(&mut self) {
+        if self.elapsed > 3 {
+            self.elapsed = 0;
+            return;
+        }
+        let order = self.order();
+        if order.is_empty() {
+            return;
+        }
+        let index = self
+            .current
+            .and_then(|no| order.iter().position(|&n| n == no))
+            .unwrap_or(0);
+        let previous = if index == 0 {
+            order.len() - 1
+        } else {
+            index - 1
+        };
+        self.select(order[previous]);
+    }
+
+    /// 跳转到指定比例（0.0..=1.0）
+    pub fn seek(&mut self, ratio: f32) {
+        self.elapsed = (self.duration() as f32 * ratio.clamp(0., 1.)) as u32;
+    }
+
+    /// 设置音量比例（0.0..=1.0），0 视为静音
+    pub fn set_volume(&mut self, ratio: f32) {
+        self.volume = ratio.clamp(0., 1.);
+        self.muted = self.volume == 0.;
     }
 }

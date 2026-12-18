@@ -1,12 +1,11 @@
-use gpui::{
-    App, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
-    px,
-};
 use gpui_kit::{
+    InteractiveElement, IntoElement, ParentElement as _, StatefulInteractiveElement, Styled as _,
     assets::IconName,
     base::{StyledExt, h_flex},
     component::{ActiveTheme, Icon},
+    div,
     prelude::FluentBuilder,
+    px,
 };
 
 use crate::{app::MyApp, page::Page};
@@ -29,9 +28,9 @@ pub fn custom_nav_item(
     label: &'static str,
     target: Page,
     current: Page,
-    entity: &gpui::Entity<MyApp>,
+    entity: &gpui_kit::Entity<MyApp>,
     collapsed: bool,
-    cx: &mut App,
+    cx: &mut gpui_kit::App,
 ) -> impl IntoElement {
     let active = current == target;
     let entity = entity.clone();

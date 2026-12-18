@@ -1,4 +1,4 @@
-use gpui::SharedString;
+use gpui_kit::SharedString;
 
 // [1] 《西楼别序》(03:46) bvid: BV1oZqqBZEGZ cid: 34856567673 演唱: 赵兮月 上传者:夕照影音
 

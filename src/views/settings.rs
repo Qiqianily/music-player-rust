@@ -1,10 +1,11 @@
-use gpui::{IntoElement, ParentElement, Render, SharedString, Styled as _, Window, div};
 use gpui_kit::{
+    ParentElement as _, Render, SharedString, Styled as _,
     base::{StyledExt as _, h_flex, v_flex},
     component::{
         ActiveTheme, Theme, ThemeRegistry,
         button::{Button, ButtonVariants},
     },
+    div,
     prelude::FluentBuilder,
 };
 
@@ -12,7 +13,7 @@ use gpui_kit::{
 pub struct MySettings;
 impl MySettings {
     // 按名字应用 ./themes 里注册的主题（init 回调和按钮点击共用）
-    pub fn apply_theme(name: &SharedString, cx: &mut gpui::App) {
+    pub fn apply_theme(name: &SharedString, cx: &mut gpui_kit::App) {
         if let Some(theme) = ThemeRegistry::global(cx).themes().get(name).cloned() {
             Theme::update(cx, |current| current.apply_config(&theme));
         }
@@ -21,9 +22,9 @@ impl MySettings {
 impl Render for MySettings {
     fn render(
         &mut self,
-        _window: &mut Window,
-        cx: &mut gpui::prelude::Context<Self>,
-    ) -> impl IntoElement {
+        _window: &mut gpui_kit::Window,
+        cx: &mut gpui_kit::prelude::Context<Self>,
+    ) -> impl gpui_kit::IntoElement {
         let current = cx.theme().theme_name();
         let names: Vec<SharedString> = ThemeRegistry::global(cx).themes().keys().cloned().collect();
         v_flex()

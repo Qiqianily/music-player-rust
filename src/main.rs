@@ -1,10 +1,33 @@
 use std::borrow::Cow;
 
-use gpui::{AppContext, AssetSource, SharedString, WindowBounds, WindowOptions, px, size};
-use gpui_kit::assets::{Assets as ComponentAssets, icon_assets};
+use gpui_kit::{
+    AppContext, AssetSource, SharedString, WindowBounds, WindowOptions,
+    assets::{Assets as ComponentAssets, icon_assets},
+    px, size,
+};
 use player::{app::MyApp, theme, tokioio};
 
-icon_assets!(ExtraIcons, [Library, House, HardDrive, Disc3, UserRound]);
+// 播放条用到的图标不在组件默认 bundle 中，需在此一并注册；
+// AppAssets::load 会先查 ExtraIcons，再回退到 ComponentAssets。
+icon_assets!(
+    ExtraIcons,
+    [
+        Library,
+        House,
+        HardDrive,
+        Disc3,
+        UserRound,
+        Music2,
+        Shuffle,
+        SkipBack,
+        SkipForward,
+        Repeat,
+        Volume2,
+        VolumeX,
+        ListMusic,
+        Maximize2,
+    ]
+);
 
 struct AppAssets;
 impl AssetSource for AppAssets {
@@ -22,23 +45,41 @@ impl AssetSource for AppAssets {
         Ok(p)
     }
 }
+// fn main() -> anyhow::Result<()> {
+//     let app = gpui_kit::application().with_assets(AppAssets);
+//     app.run(move |cx| {
+//         gpui_kit::init(cx);
+//         theme::init_theme(cx);
+//         tokioio::init_tokio(cx); // 初始化 tokio
+//         let window_options = WindowOptions {
+//             window_bounds: Some(WindowBounds::centered(None, size(px(1580.), px(960.)), cx)),
+//             ..Default::default()
+//         };
+//         // 关键修改：用 spawn 来异步等待 open_window 的 Task
+//         cx.spawn(async move |cx| {
+//             // 这里 await Task，得到 Result<(AnyWindowHandle, Entity<MyApp>)>
+//             let window_handle = cx
+//                 .open_window(window_options, |_, cx| {
+//                     let view = cx.new(|cx| MyApp::new(5, cx).expect("MyApp initialization failed"));
+//                     view
+//                 })
+//                 .await
+//                 .expect("Failed to open window");
+//
+//             // 激活窗口: 通过返回的 window_handle 来操作
+//             window_handle
+//                 .update(cx, |_, window, _| window.activate_window())
+//                 .expect("Failed to activate window");
+//         })
+//         .detach(); // 不要等待这个异步任务阻塞主线程
+//
+//         // cx.activate(true) 是应用级激活，通常在此时可能无效或并非必需
+//         // cx.activate(true);
+//     });
+//
+//     Ok(())
+// }
 fn main() -> anyhow::Result<()> {
-    // let rt = Arc::new(
-    //     tokio::runtime::Builder::new_multi_thread()
-    //         .enable_all()
-    //         .build()?,
-    // );
-    // // 主线程（GPUI 前台任务）获得 tokio 上下文
-    // let _guard = rt.enter();
-    // // GPUI 独占主线程且不会让出，所以 tokio 必须有自己的、持续在转的驱动线程。
-    // // ★ 专职驱动线程：block_on 一个永不结束的 future，持续驱动驱动器
-    // let driver_rt = rt.clone();
-    // std::thread::Builder::new()
-    //     .name("tokio-driver".into())
-    //     .spawn(move || {
-    //         driver_rt.block_on(std::future::pending::<()>());
-    //     })?;
-
     let app = gpui_kit::application().with_assets(AppAssets);
     app.run(move |cx| {
         gpui_kit::init(cx);
@@ -48,12 +89,24 @@ fn main() -> anyhow::Result<()> {
             window_bounds: Some(WindowBounds::centered(None, size(px(1580.), px(960.)), cx)),
             ..Default::default()
         };
-        gpui_kit::open_window(window_options, cx, |_, cx| {
+        let opening = gpui_kit::open_window(window_options, cx, |_, cx| {
             cx.new(|cx| MyApp::new(5, cx).expect("MyApp initialization failed"))
+        });
+        // 关键修改：用 spawn 来异步等待 open_window 的 Task
+        cx.spawn(async move |cx| {
+            // 这里 await Task，得到 Result<(AnyWindowHandle, Entity<MyApp>)>
+            let (window_handle, _app_entity) = opening.await.expect("Failed to open window");
+
+            // 激活窗口: 通过返回的 window_handle 来操作
+            window_handle
+                .update(cx, |_, window, _| window.activate_window())
+                .expect("Failed to activate window");
         })
-        .expect("Failed to open window");
-        // 激活窗口
-        cx.activate(true);
+        .detach(); // 不要等待这个异步任务阻塞主线程
+
+        // cx.activate(true) 是应用级激活，通常在此时可能无效或并非必需
+        // cx.activate(true);
     });
+
     Ok(())
 }

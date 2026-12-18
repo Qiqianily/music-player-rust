@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use gpui::{
+use gpui_kit::{
     Bounds, IntoElement, ParentElement as _, Pixels, RenderOnce, Styled as _, Window, black,
     canvas, div, fill, point, px, size, white,
 };
@@ -41,7 +41,7 @@ impl QrView {
 }
 
 impl RenderOnce for QrView {
-    fn render(self, _window: &mut Window, _cx: &mut gpui::App) -> impl IntoElement {
+    fn render(self, _window: &mut Window, _cx: &mut gpui_kit::App) -> impl IntoElement {
         const QUIET: usize = 4; // 规范：静区 ≥ 4 模块
         div().size(self.side).bg(white()).child(
             canvas(

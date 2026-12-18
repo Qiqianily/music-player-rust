@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use futures::FutureExt;
-use gpui::AsyncApp;
+use gpui_kit::AsyncApp;
 
 /// 超时函数
 /// None = 超时；超时的 future 会被 drop（即取消）

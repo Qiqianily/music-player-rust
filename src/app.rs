@@ -1,12 +1,11 @@
 use std::sync::Arc;
 
-use gpui::{
-    AppContext, Context, Entity, IntoElement, ParentElement, Pixels, Render, SharedString,
-    Styled as _, div,
-};
 use gpui_kit::{
+    AppContext, Context, Entity, IntoElement, ParentElement as _, Pixels, Render, SharedString,
+    Styled as _,
     base::{h_flex, v_flex},
     component::ActiveTheme,
+    div,
     prelude::FluentBuilder,
 };
 
@@ -89,9 +88,9 @@ impl MyApp {
 impl Render for MyApp {
     fn render(
         &mut self,
-        window: &mut gpui::Window,
+        window: &mut gpui_kit::Window,
         cx: &mut Context<Self>,
-    ) -> impl gpui::prelude::IntoElement {
+    ) -> impl gpui_kit::prelude::IntoElement {
         let entity = cx.entity();
         let page = self.page;
         let right_content = match self.page {
@@ -105,33 +104,44 @@ impl Render for MyApp {
             Page::Settings => self.settings.clone().into_any_element(),
         };
 
-        // 最外层布局：左侧边栏 + 右侧主内容
-        h_flex()
+        // 最外层：上半区（侧边栏 + 主内容） + 通栏播放条
+        //
+        // 播放条作为 v_flex 的最后一个子项，w_full() 会占满整个窗口宽度；
+        // 侧边栏（含底部的设置、登录）只在上半区内，自然位于播放条之上。
+        v_flex()
             .size_full()
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
             .child(
-                div()
-                    .w(self.sidebar_w)
-                    .flex_shrink_0()
-                    .h_full()
-                    .border_r_1()
-                    .border_color(cx.theme().border)
-                    .bg(cx.theme().sidebar)
-                    .child(sidebar(page, self.collapsed, self.sidebar_w, &entity, cx)),
+                // 上半区：左侧边栏 + 右侧主内容，占据播放条之上的全部高度
+                h_flex()
+                    .flex_1()
+                    .min_h_0()
+                    .child(
+                        div()
+                            .w(self.sidebar_w)
+                            .flex_shrink_0()
+                            .h_full()
+                            .border_r_1()
+                            .border_color(cx.theme().border)
+                            .bg(cx.theme().sidebar)
+                            .child(sidebar(page, self.collapsed, self.sidebar_w, &entity, cx)),
+                    )
+                    .child(
+                        // 右侧主内容区：带内边距的页面内容
+                        v_flex()
+                            .flex_grow(1.)
+                            .min_w_0()
+                            .overflow_hidden()
+                            .h_full()
+                            .p_8()
+                            .when(page != Page::Settings && page != Page::Login, |this| {
+                                this.child(self.header.clone().into_any_element())
+                            })
+                            .child(right_content),
+                    ),
             )
-            .child(
-                // 右侧主内容区
-                v_flex()
-                    .flex_grow(1.)
-                    .min_w_0()
-                    .overflow_hidden()
-                    .h_full()
-                    .p_8()
-                    .when(page != Page::Settings && page != Page::Login, |this| {
-                        this.child(self.header.clone().into_any_element())
-                    })
-                    .child(right_content),
-            )
+            // 播放条通栏：与侧边栏同一起点，占满整个视宽
+            .child(views::player_bar::render(self, window, cx))
     }
 }

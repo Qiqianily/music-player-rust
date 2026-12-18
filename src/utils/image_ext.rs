@@ -1,4 +1,4 @@
-use gpui::ImageFormat;
+use gpui_kit::ImageFormat;
 
 /// 根据字节流头部的魔数（Magic Bytes）推断图片格式。
 /// 如果无法识别，默认回退为 JPEG（B站最常见的图片格式）。

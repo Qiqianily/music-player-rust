@@ -1,14 +1,13 @@
-use gpui::{
-    AppContext as _, Context, IntoElement, ParentElement as _, Render, Styled as _, Window,
-    WindowBounds, WindowOptions, div, px, size,
-};
 use gpui_kit::{
+    AppContext, Context, IntoElement, ParentElement as _, Render, Styled as _, Window,
+    WindowBounds, WindowOptions,
     assets::Assets,
     component::{
         WindowExt,
         button::Button,
         notification::{Notification, NotificationType},
     },
+    div, px, size,
 };
 use player::theme;
 
@@ -100,11 +99,15 @@ fn main() {
             window_bounds: Some(WindowBounds::centered(None, size(px(1580.), px(960.)), cx)),
             ..Default::default()
         };
-
-        gpui_kit::open_window(window_options, cx, |_, cx| {
-            // 注意：这里的 cx 是 &mut App
-            cx.new(|_cx| NotificationDemo)
+        cx.spawn(async move |cx| {
+            let window_handle = cx
+                .open_window(window_options, |_, cx| cx.new(|_cx| NotificationDemo))
+                .await
+                .expect("Failed to open window");
+            window_handle
+                .update(cx, |_, window, _| window.activate_window())
+                .expect("Failed to active window");
         })
-        .expect("Failed to open window");
+        .detach();
     });
 }

@@ -1,4 +1,4 @@
-use gpui::{App, Global};
+use gpui_kit::Global;
 
 /// tokio 运行时
 pub struct TokioIo {
@@ -7,7 +7,7 @@ pub struct TokioIo {
 }
 impl Global for TokioIo {}
 
-pub fn init_tokio(cx: &mut App) {
+pub fn init_tokio(cx: &mut gpui_kit::App) {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(4)
         .thread_name("my-bplayer-tokio")

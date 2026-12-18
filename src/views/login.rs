@@ -7,15 +7,15 @@ use std::{
 };
 
 use futures::{StreamExt, channel::mpsc};
-use gpui::{
-    Context, FontWeight, Image, InteractiveElement, IntoElement, ParentElement as _, Render,
-    SharedString, StatefulInteractiveElement, Styled as _, Task, Window, div, img,
-    linear_color_stop, linear_gradient, px, rgb, white,
-};
+
 use gpui_kit::{
+    Context, FontWeight, Image, InteractiveElement, IntoElement, ParentElement as _, Render,
+    SharedString, StatefulInteractiveElement, Styled as _, Task, Window,
     base::v_flex,
     component::{ActiveTheme, WindowExt, notification::NotificationType},
+    div, img,
     prelude::FluentBuilder,
+    px,
 };
 
 use crate::{
@@ -603,7 +603,7 @@ impl Render for LoginView {
                         .child(match &self.matrix {
                             Some(m) => div()
                                 .p_3()
-                                .bg(white()) // 码面固定白底，不参与主题
+                                .bg(gpui_kit::white()) // 码面固定白底，不参与主题
                                 .rounded(radius_lg)
                                 .child(QrView::new(m.clone(), px(220.)))
                                 .into_any_element(),
@@ -639,21 +639,21 @@ impl Render for LoginView {
                                 .py_2()
                                 .rounded(px(10.))
                                 .font_weight(FontWeight::SEMIBOLD)
-                                .text_color(white())
+                                .text_color(gpui_kit::white())
                                 .when(refreshing, |b| {
                                     b.bg(theme.muted)
                                         .text_color(theme.muted_foreground)
                                         .cursor_not_allowed()
                                 })
                                 .when(!refreshing, |b| {
-                                    b.bg(linear_gradient(
+                                    b.bg(gpui_kit::linear_gradient(
                                         120.,
-                                        linear_color_stop(rgb(0xFB7299), 0.),
-                                        linear_color_stop(rgb(0xE93CAC), 1.),
+                                        gpui_kit::linear_color_stop(gpui_kit::rgb(0xFB7299), 0.),
+                                        gpui_kit::linear_color_stop(gpui_kit::rgb(0xE93CAC), 1.),
                                     ))
                                     .cursor_pointer()
-                                    .hover(|s| s.bg(rgb(0xFF85A8))) // 悬停提亮
-                                    .active(|s| s.bg(rgb(0xD95C82))) // 按下变深
+                                    .hover(|s| s.bg(gpui_kit::rgb(0xFF85A8))) // 悬停提亮
+                                    .active(|s| s.bg(gpui_kit::rgb(0xD95C82))) // 按下变深
                                 })
                                 .child(if refreshing {
                                     "刷新中…"
